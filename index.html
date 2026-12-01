@@ -1757,5 +1757,128 @@ $('av8HistoryExport').onclick=()=>av8Download(state.marketHistory,'assetview-str
 
 ensureReconFields();ensureAssetClassFields();state.reconstructedTrades=state.reconstructedTrades||[];state.settings=state.settings||{};state.settings.historicalPriceApiEndpoint=state.settings.historicalPriceApiEndpoint||"";if(state.settings.autoEstimateSnapshotQty===undefined)state.settings.autoEstimateSnapshotQty=true;state.meta=state.meta||{};state.meta.currentAsOf=state.meta.currentAsOf||new Date().toISOString().slice(0,10);ensureDefaultPriceEndpoints();repo.saveData(state);renderAll();if(state.settings?.autoRefreshPrices&&state.settings?.priceApiEndpoint)setTimeout(refreshPrices,500);
 </script>
+ /* ===== 분류 수정 패치 (</script> 바로 위에 붙여넣기) ===== */
+
+// 1) 자산군 자동 분류: 상품유형을 먼저 보고, 금·은은 태그나 티커가 정확히 일치할 때만
+function classifyAssetClass(a){
+  const tags=(a.tags||[]).map(x=>String(x).trim().toLowerCase());
+  const name=String(a.name||"").toLowerCase();
+  const market=String(a.market||"").trim().toUpperCase();
+  const ticker=String(a.ticker||"").trim().toUpperCase();
+  const tag=arr=>tags.some(x=>arr.includes(x));
+  const nameHas=arr=>arr.some(x=>name.includes(x));
+  const c=cat(a.categoryId);
+
+  if(a.categoryId==="cat-realestate")return"ac-realestate";
+  if(a.categoryId==="cat-cash"||c?.depositFields)return"ac-cashlike";
+  if(tag(["미확인","unidentified"]))return"ac-other";
+  if(tag(["현금성","머니마켓","mmf","kofr","단기채","초단기채","파킹"])||nameHas(["kofr","머니마켓","mmf"])||["SGOV","BIL","SHV"].includes(ticker))return"ac-cashlike";
+  if(tag(["금","gold","금현물","금선물"])||nameHas(["골드선물","금현물","금선물","krx금"])||["GLD","GLDM","IAU"].includes(ticker))return"ac-gold";
+  if(tag(["원자재","commodity","구리","은","silver","copper","원유","oil"])||nameHas(["구리","원유","원자재"]))return"ac-commodity-other";
+  if(a.categoryId==="cat-bond"||tag(["채권","국채","회사채","bond"]))return"ac-bond";
+  if(a.categoryId==="cat-alternative")return"ac-alternative";
+
+  if(c?.valuationMode==="quantity_price_fallback"){
+    if(tag(["미국","usa","us","s&p500","나스닥","나스닥100","nasdaq"])||nameHas(["미국","s&p","나스닥","nasdaq"]))return"ac-us-equity";
+    if(tag(["중국","홍콩","일본","유럽","인도","신흥국","선진국","글로벌"])||nameHas(["차이나","중국","항셍","일본","유럽","인도","글로벌"]))return"ac-global-equity";
+    if(["US","USA","NYSE","NASDAQ","AMEX"].includes(market))return"ac-us-equity";
+    if(["KR","KOREA","KOSPI","KOSDAQ"].includes(market)||/^\d{6}$/.test(ticker)||tag(["한국","국내"]))return"ac-kr-equity";
+    return"ac-global-equity";
+  }
+  return"ac-other";
+}
+
+// 2) AI 업로드 매칭: 종목명 자리에 코드(A0176E0 등)가 와도 기존 자산과 연결
+function findCandidates(p){
+  const code=s=>String(s||"").trim().toUpperCase().replace(/^A(?=[0-9A-Z]{6}$)/,"");
+  const pt=code(p.ticker);
+  if(pt){
+    const ts=state.assets.filter(a=>a.ticker&&code(a.ticker)===pt&&(!p.market||!a.market||a.market===p.market));
+    if(ts.length)return ts;
+  }
+  const byName=state.assets.filter(a=>normalizeName(a.name)===normalizeName(p.name));
+  if(byName.length)return byName;
+  const pn=code(p.name);
+  return state.assets.filter(a=>a.ticker&&code(a.ticker)===pn);
+}
+
+// 3) 새 자산 추가 시 자산군 자동 제안 (직접 고르면 그 뒤로는 건드리지 않음)
+function suggestAssetClass(){
+  if($("assetDialog").dataset.classTouched)return;
+  $("fAssetClass").value=classifyAssetClass({
+    name:$("fName").value,categoryId:$("fCategory").value,
+    ticker:$("fTicker").value,market:$("fMarket").value,
+    tags:$("fTags").value.split(",").map(x=>x.trim()).filter(Boolean)
+  });
+}
+const _openAssetOrig=openAsset;
+openAsset=function(a=null){
+  _openAssetOrig(a);
+  $("assetDialog").dataset.classTouched=a?"1":"";
+  if(!a)suggestAssetClass();
+};
+$("fAssetClass").addEventListener("change",()=>{$("assetDialog").dataset.classTouched="1"});
+["fCategory","fName","fTicker","fMarket","fTags"].forEach(id=>$(id).addEventListener("change",suggestAssetClass));
+
+// 4) 기존 데이터 자동 정리 (예전 구조일 때만 한 번 실행)
+function av9FixData(){
+  const US_CAT="cat-1786665771783-wfy7y";
+  if(!state.assetCategories.some(c=>c.id===US_CAT))return false;
+  try{localStorage.setItem("assetview.backup.before-fix",JSON.stringify(state))}catch(e){}
+
+  const CAT_MAP={[US_CAT]:"cat-equity","cat-bond":"cat-equity","cat-other":"cat-fund"};
+  const CAT_NAMES={"cat-equity":"주식·ETF","cat-bond":"채권","cat-fund":"펀드·신탁","cat-alternative":"대체자산","cat-other":"기타"};
+  const CLASS_MAP={"ast-9":"ac-kr-equity","ast-21":"ac-global-equity"};
+  ["ast-2","ast-3","ast-4","ast-18","ast-26","ast-27","ast-28","ast-30","ast-31","ast-32",
+   "ast-33","ast-34","ast-35","ast-36","ast-37","ast-38","ast-39",
+   "ast-1786674243674-ititf","ast-1786682473341-ow3x4","ast-1786683120773-80jq6"
+  ].forEach(id=>CLASS_MAP[id]="ac-us-equity");
+
+  // 중복 자산(A0176E0)을 RISE 미국전력AI인프라로 합치기
+  const KEEP="ast-18",DUPS=["ast-1793615181029-69wd6","ast-1788219102214-59d3r"];
+  const keep=state.assets.find(a=>a.id===KEEP),dupNow=state.assets.find(a=>DUPS.includes(a.id));
+  if(keep&&dupNow){
+    keep.manualValue=dupNow.manualValue;
+    if(dupNow.costBasis!=null)keep.costBasis=dupNow.costBasis;
+    state.assets=state.assets.filter(a=>!DUPS.includes(a.id));
+  }
+  state.monthlySnapshots.forEach(s=>{
+    const d=(s.assets||[]).find(e=>DUPS.includes(e.assetId));if(!d)return;
+    const k=s.assets.find(e=>e.assetId===KEEP);
+    if(k){
+      k.value=d.value;
+      if(k.estimatedPriceKrw){
+        k.estimatedQuantity=roundQty(k.value/k.estimatedPriceKrw,k.market);
+        k.estimatedQuantityConfidence=confidenceFrom(k.value,k.estimatedPriceKrw,k.estimatedQuantity);
+      }
+      s.assets=s.assets.filter(e=>!DUPS.includes(e.assetId));
+    }else if(keep){
+      d.assetId=KEEP;d.name=keep.name;d.ticker=keep.ticker;d.accountId=keep.accountId;
+    }
+  });
+
+  const fix=(e,id)=>{
+    if(CAT_MAP[e.categoryId])e.categoryId=CAT_MAP[e.categoryId];
+    if(CLASS_MAP[id])e.assetClassId=CLASS_MAP[id];
+  };
+  state.assets.forEach(a=>fix(a,a.id));
+  state.monthlySnapshots.forEach(s=>{
+    (s.assets||[]).forEach(e=>fix(e,e.assetId));
+    s.total=sum((s.assets||[]).map(e=>Number(e.value)||0));
+  });
+
+  state.assetCategories=state.assetCategories.filter(c=>c.id!==US_CAT);
+  state.assetCategories.forEach(c=>{if(CAT_NAMES[c.id])c.name=CAT_NAMES[c.id]});
+  return true;
+}
+if(av9FixData()){repo.saveData(state);renderAll();alert("분류 정리 완료. 대시보드에서 자산군별 비중을 확인해 주세요.")}
+
+// 5) 예전 JSON을 다시 불러와도 자동으로 정리
+const _importJsonOrig=importJsonFile;
+importJsonFile=async function(f){
+  await _importJsonOrig(f);
+  if(av9FixData()){repo.saveData(state);renderAll()}
+};
+/* ===== 패치 끝 ===== */
 </body>
 </html>
