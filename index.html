@@ -1757,7 +1757,8 @@ $('av8HistoryExport').onclick=()=>av8Download(state.marketHistory,'assetview-str
 
 ensureReconFields();ensureAssetClassFields();state.reconstructedTrades=state.reconstructedTrades||[];state.settings=state.settings||{};state.settings.historicalPriceApiEndpoint=state.settings.historicalPriceApiEndpoint||"";if(state.settings.autoEstimateSnapshotQty===undefined)state.settings.autoEstimateSnapshotQty=true;state.meta=state.meta||{};state.meta.currentAsOf=state.meta.currentAsOf||new Date().toISOString().slice(0,10);ensureDefaultPriceEndpoints();repo.saveData(state);renderAll();if(state.settings?.autoRefreshPrices&&state.settings?.priceApiEndpoint)setTimeout(refreshPrices,500);
 </script>
- /* ===== 분류 수정 패치 (</script> 바로 위에 붙여넣기) ===== */
+<script>
+/* ===== 분류 수정 패치 시작 ===== */
 
 // 1) 자산군 자동 분류: 상품유형을 먼저 보고, 금·은은 태그나 티커가 정확히 일치할 때만
 function classifyAssetClass(a){
@@ -1879,6 +1880,7 @@ importJsonFile=async function(f){
   await _importJsonOrig(f);
   if(av9FixData()){repo.saveData(state);renderAll()}
 };
-/* ===== 패치 끝 ===== */
+/* ===== 분류 수정 패치 끝 ===== */
+</script>
 </body>
 </html>
