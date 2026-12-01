@@ -1901,5 +1901,111 @@ importJsonFile=async function(f){
 })();
 /* ===== 분류 수정 패치 끝 ===== */
 </script>
+ <script>
+/* ===== 시장전략 보완 패치: 허용범위 · 현금성 · 판단 기준일 ===== */
+(function(){
+ if(!$('avV2Groups'))return;
+ const defs=[['ac-us-equity','미국주식'],['ac-kr-equity','한국주식'],['ac-global-equity','기타 해외주식'],['ac-gold','금'],['ac-commodity-other','기타 원자재'],['ac-bond','채권'],['ac-cashlike','현금성']];
+ const DIR={expand:'확대',neutral:'중립',reduce:'축소',none:'미입력'};
+ const POS={low:'하한 미달',under:'범위 내·목표 미달',over:'범위 내·목표 이상',high:'상한 초과'};
+ const TABLE={
+  low:{expand:'우선 매수',neutral:'목표 방향 분할매수',reduce:'대기'},
+  under:{expand:'분할매수',neutral:'유지',reduce:'대기'},
+  over:{expand:'유지',neutral:'유지',reduce:'추가매수 중단'},
+  high:{expand:'리밸런싱 검토',neutral:'리밸런싱 검토',reduce:'축소 검토'}
+ };
+ const BUY=new Set(['우선 매수','목표 방향 분할매수','분할매수']);
+ const today=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
+ const band=()=>{const b=Number(state.settings?.rebalanceBand);return Number.isFinite(b)&&b>0?b:5};
+ const views=()=>state.settings?.marketSignal?.marketViews||{};
+ const groups=()=>Array.isArray(views().groups)?views().groups:[];
+ const dirOf=id=>groups().find(g=>g.id===id)||{direction:'none',reason:''};
+ const posOf=(dev,b)=>dev<-b?'low':dev<0?'under':dev<=b?'over':'high';
+
+ const note=document.createElement('p');note.className='av-v2-note';note.id='avFixNote';
+ $('avV2Groups').closest('.av-section').appendChild(note);
+ note.onclick=e=>{
+  if(e.target.id!=='avBandEdit')return;
+  const v=prompt('허용범위(%p)를 입력하세요.\n목표비중에서 이만큼 벗어나기 전까지는 정상 범위로 봅니다. (1~20)',band());
+  if(v===null)return;const n=Number(v);
+  if(!Number.isFinite(n)||n<1||n>20){alert('1~20 사이 숫자로 입력해 주세요.');return}
+  state.settings=state.settings||{};state.settings.rebalanceBand=n;save();
+ };
+
+ function render(){
+  const assets=portfolioOperatingAssets(),total=sum(assets.map(value)),b=band(),vals={};
+  defs.forEach(([id])=>vals[id]=0);
+  assets.forEach(a=>{const id=a.assetClassId||classifyAssetClass(a);if(id in vals)vals[id]+=value(a)});
+  const rows=defs.map(([id,label])=>{
+   const c=state.assetClasses.find(x=>x.id===id),actual=total?vals[id]/total*100:0;
+   const target=c&&c.targetPct!=null&&Number.isFinite(Number(c.targetPct))?Number(c.targetPct):null;
+   const d=dirOf(id);
+   return {id,label,actual,target,dev:target==null?null:actual-target,dir:DIR[d.direction]?d.direction:'none',reason:d.reason||'',pos:'',act:'',sub:'',buy:false,rank:0};
+  });
+  const cash=rows.find(r=>r.id==='ac-cashlike');
+  const cashExcess=cash.dev==null?null:cash.dev/100*total;
+
+  rows.forEach(r=>{
+   if(r.target==null){r.act='목표 미설정';return}
+   if(r.target===0&&r.actual<0.05){r.act='-';return}
+   const k=posOf(r.dev,b);
+   r.pos=`${POS[k]} (${r.dev>=0?'+':''}${r.dev.toFixed(1)}%p)`;
+   if(r.id==='ac-cashlike'){
+    if(r.dev>0.5){r.act='초과분 투입 가능';r.sub=`목표 초과 약 ${won(cashExcess)} · 생활비·비상금은 빼고 사용`}
+    else if(k==='low'){r.act='현금 보충 우선';r.sub='신규 매수보다 현금성 회복이 먼저'}
+    else r.act='유지';
+    return;
+   }
+   if(r.dir==='none'){r.act='시장 판단 미입력';return}
+   r.act=TABLE[k][r.dir];
+   if(BUY.has(r.act)){
+    r.buy=true;
+    if(cashExcess==null)r.sub='현금성 목표 미설정 · 매수 재원 확인 필요';
+    else if(cashExcess<=0)r.sub='현금성 초과분 없음 · 신규 자금이 있을 때만';
+   }
+   if(k==='high')r.sub='추가매수 중단 → 신규 자금은 다른 자산 → 필요할 때만 매도';
+  });
+
+  const buyers=rows.filter(r=>r.buy&&r.dir==='expand').sort((x,y)=>x.dev-y.dev);
+  if(buyers.length>1)buyers.forEach((r,i)=>r.rank=i+1);
+
+  $('avV2Groups').innerHTML=rows.map(r=>{
+   const tgt=r.target==null?'미설정':r.target.toFixed(1)+'%';
+   return `<tr><td><b>${esc(r.label)}</b></td>`
+    +`<td><span class="av-pill ${r.dir}">${DIR[r.dir]}</span><div class="av-reason">${esc(r.reason||'근거 미입력')}</div></td>`
+    +`<td>${r.actual.toFixed(1)}% / ${tgt}${r.pos?`<div class="av-reason">${esc(r.pos)}</div>`:''}</td>`
+    +`<td><b>${r.rank?r.rank+'순위 · ':''}${esc(r.act)}</b>${r.sub?`<div class="av-reason">${esc(r.sub)}</div>`:''}</td></tr>`;
+  }).join('');
+
+  const va=views().asOf||'',sa=state.settings?.marketSignal?.asOf||'';
+  const hasView=groups().some(g=>g.direction&&g.direction!=='none');
+  let warn='';
+  if(hasView&&!va)warn=' · <b style="color:#b45309">⚠ 시장 판단 기준일 기록 없음 (이전 입력분)</b>';
+  else if(hasView&&sa&&va<sa)warn=` · <b style="color:#b45309">⚠ 시장 판단(${esc(va)})이 시장 지표(${esc(sa)})보다 오래됐습니다</b>`;
+  note.innerHTML=`허용범위 ±${b}%p <button type="button" class="av-v2-link" id="avBandEdit">변경</button> · 시장 판단 기준일 ${esc(va||'기록 없음')}${warn}`;
+ }
+
+ const _m=renderMarketSignal;renderMarketSignal=function(){_m();render()};
+ const _r=renderRebalanceTab;renderRebalanceTab=function(){_r();render()};
+
+ // 새 분석 JSON에 marketViews가 없으면 지난달 판단을 남기지 않고 비웁니다.
+ const _p=av8ParseResult;
+ av8ParseResult=function(raw){
+  const out=_p(raw);
+  out.marketViews={groups:out.marketViews?.groups||[],ideas:out.marketViews?.ideas||[],asOf:out.asOf};
+  return out;
+ };
+
+ // 직접 편집해 저장하면 오늘 날짜를 판단 기준일로 기록합니다.
+ const _s=$('avV2Save').onclick;
+ $('avV2Save').onclick=function(){
+  _s.call(this);
+  const mv=state.settings?.marketSignal?.marketViews;
+  if(mv){mv.asOf=today();save()}
+ };
+
+ render();
+})();
+</script>
 </body>
 </html>
