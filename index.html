@@ -88,6 +88,9 @@ dialog{border:0;border-radius:22px;padding:0;width:min(650px,calc(100% - 24px));
  #av8HistoryDialog .av8-compare-row>strong:first-child{white-space:normal;word-break:keep-all}
 }
 @media(max-width:460px){#av8HistoryDialog .av8-compare-row{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}#av8HistoryDialog .av8-compare-row>strong:first-child{grid-column:1/-1;white-space:normal}}
+
+/* AssetView: 자산군 시장판단 + 세부 투자기회 (기존 기능 유지) */
+.av-market-v2{margin:14px 0 16px;display:grid;gap:13px}.av-market-v2 .av-section{border:1px solid #e4eaf4;background:#fff;border-radius:15px;padding:15px}.av-market-v2 .av-section-title{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:5px}.av-market-v2 h3{margin:0;font-size:16px}.av-market-v2 .av-subtitle{font-size:11px;color:#73819a;line-height:1.55;margin:0 0 12px}.av-v2-scroll{overflow-x:auto}.av-v2-table{width:100%;border-collapse:collapse;font-size:12px;min-width:580px}.av-v2-table th{color:#77839b;background:#f8faff;padding:9px 8px;text-align:left;border-bottom:1px solid #e7ecf5}.av-v2-table td{padding:10px 8px;border-bottom:1px solid #eef2f7;vertical-align:top}.av-v2-table tr:last-child td{border-bottom:0}.av-v2-table .av-reason{font-size:11px;color:#64748b;line-height:1.5}.av-pill{display:inline-block;white-space:nowrap;border-radius:8px;padding:4px 8px;font-size:11px;font-weight:850;background:#f1f5f9;color:#516077}.av-pill.expand{background:#eaf8f0;color:#067647}.av-pill.reduce{background:#fff0f0;color:#b42318}.av-pill.neutral{background:#eef2ff;color:#4f46e5}.av-pill.none{background:#f1f5f9;color:#687791}.av-v2-note{font-size:11px;color:#718096;line-height:1.6;margin:8px 0 0}.av-v2-link{border:1px solid #d9e1f0;background:#fff;color:#4f46e5;border-radius:8px;font-weight:800;padding:7px 10px;font-size:11px;cursor:pointer}.av-v2-details{border:1px solid #e7ecf5;border-radius:13px;padding:12px;background:#fafbfe}.av-v2-details>summary{cursor:pointer;font-size:12px;color:#596781;font-weight:900}.av-v2-form{display:grid;gap:10px}.av-v2-formrow{display:grid;grid-template-columns:140px 108px minmax(0,1fr);gap:8px;align-items:center}.av-v2-formrow label{font-size:12px;font-weight:850}.av-v2-formrow input,.av-v2-formrow select,.av-v2-formrow textarea{padding:8px;border:1px solid #d9e1f0;border-radius:8px;background:#fff;min-width:0;width:100%;font-size:12px}.av-v2-idea{display:grid;grid-template-columns:minmax(0,1fr) 122px 106px 1.5fr auto;gap:7px;align-items:center;padding:8px 0;border-bottom:1px solid #edf1f7}.av-v2-idea input,.av-v2-idea select{width:100%;min-width:0;border:1px solid #d9e1f0;border-radius:8px;padding:8px;font-size:12px}.av-v2-idea button{border:0;color:#b42318;background:#fff0f0;border-radius:7px;padding:7px}.av-v2-dialog{border:0;border-radius:20px;width:min(790px,calc(100% - 24px));max-height:86vh;padding:0}.av-v2-dialog .av-v2-modal{padding:22px;max-height:86vh;overflow:auto}.av-v2-dialog h3{margin:0 0 6px}.av-v2-dialog .av-v2-head{margin:0 0 14px;color:#65748c;font-size:12px}.av-v2-actions{display:flex;gap:8px;justify-content:flex-end;margin-top:16px}.av-v2-actions button{border:1px solid #dce3ef;background:#fff;border-radius:9px;padding:10px 15px;font-weight:850}.av-v2-actions .primary{border:0;background:#5658e8;color:#fff}.av-v2-na{color:#94a3b8;font-size:11px}@media(max-width:700px){.av-v2-formrow{grid-template-columns:1fr}.av-v2-idea{grid-template-columns:1fr 1fr}.av-v2-idea input:first-child{grid-column:1/-1}.av-v2-idea input:nth-child(4){grid-column:1/-1}.av-v2-dialog .av-v2-modal{padding:14px}}
 </style>
 </head>
 <body>
@@ -913,7 +916,7 @@ function renderMarketSignal(){
  renderStrategySummary();
 }
 function openMarketSignal(){const ms=marketSignalData();$("msAsOf").value=ms.asOf||"";$("msBreadth").value=ms.breadthPct??"";$("msSP500DD").value=ms.sp500Drawdown??"";$("msYield").value=ms.treasury10y??"";$("msNasdaqDD").value=ms.nasdaqDrawdown??"";$("msGoldDD").value=ms.goldDrawdown??"";$("msKospiDD").value=ms.kospiDrawdown??"";$("msDiagnosis").value=ms.diagnosis||"";$("msAction").value=ms.action||marketSignalAction(ms);$("msNextCondition").value=ms.nextCondition||"";$("msConditionStatus").value=ms.conditionStatus||"";$("marketSignalDialog").showModal()}
-$("editMarketSignal").onclick=openMarketSignal;$("cancelMarketSignal").onclick=()=>$("marketSignalDialog").close();$("saveMarketSignal").onclick=()=>{state.settings=state.settings||{};av8ArchiveSignal();state.settings.marketSignal={asOf:$("msAsOf").value,breadthPct:$("msBreadth").value===""?null:Number($("msBreadth").value),sp500Drawdown:$("msSP500DD").value===""?null:Number($("msSP500DD").value),treasury10y:$("msYield").value===""?null:Number($("msYield").value),nasdaqDrawdown:$("msNasdaqDD").value===""?null:Number($("msNasdaqDD").value),goldDrawdown:$("msGoldDD").value===""?null:Number($("msGoldDD").value),kospiDrawdown:$("msKospiDD").value===""?null:Number($("msKospiDD").value),diagnosis:$("msDiagnosis").value.trim(),action:$("msAction").value.trim(),nextCondition:$("msNextCondition").value.trim(),conditionStatus:$("msConditionStatus").value.trim(),updatedAt:new Date().toISOString()};$("marketSignalDialog").close();save()};
+$("editMarketSignal").onclick=openMarketSignal;$("cancelMarketSignal").onclick=()=>$("marketSignalDialog").close();$("saveMarketSignal").onclick=()=>{state.settings=state.settings||{};av8ArchiveSignal();state.settings.marketSignal={...state.settings.marketSignal,asOf:$("msAsOf").value,breadthPct:$("msBreadth").value===""?null:Number($("msBreadth").value),sp500Drawdown:$("msSP500DD").value===""?null:Number($("msSP500DD").value),treasury10y:$("msYield").value===""?null:Number($("msYield").value),nasdaqDrawdown:$("msNasdaqDD").value===""?null:Number($("msNasdaqDD").value),goldDrawdown:$("msGoldDD").value===""?null:Number($("msGoldDD").value),kospiDrawdown:$("msKospiDD").value===""?null:Number($("msKospiDD").value),diagnosis:$("msDiagnosis").value.trim(),action:$("msAction").value.trim(),nextCondition:$("msNextCondition").value.trim(),conditionStatus:$("msConditionStatus").value.trim(),updatedAt:new Date().toISOString()};$("marketSignalDialog").close();save()};
 $("marketHelpBtn").onclick=()=>$("marketHelpDialog").showModal();$("portfolioHelpBtn").onclick=()=>$("portfolioHelpDialog").showModal();$("closeMarketHelp").onclick=()=>$("marketHelpDialog").close();$("closePortfolioHelp").onclick=()=>$("portfolioHelpDialog").close();$("copyMarketPrompt").onclick=async()=>{try{await navigator.clipboard.writeText($("marketPromptText").value);$("copyMarketPrompt").textContent="복사됨";setTimeout(()=>$("copyMarketPrompt").textContent="문구 복사",1200)}catch(e){$("marketPromptText").select();document.execCommand("copy")}};
 
 function fillMonths(){const ms=[...state.monthlySnapshots].sort((a,b)=>b.month.localeCompare(a.month)),old=$("monthSelect").value;$("monthSelect").innerHTML=ms.map(s=>`<option value="${s.month}">${s.month}</option>`).join("");if(ms.some(s=>s.month===old))$("monthSelect").value=old;$("monthSelect").style.display=dashMode==="month"?"inline-block":"none"}
@@ -1901,7 +1904,87 @@ importJsonFile=async function(f){
 })();
 /* ===== 분류 수정 패치 끝 ===== */
 </script>
- <script>
+
+<script>
+/* AssetView market strategy layer: optional, backward compatible. Does not place trades. */
+(function(){
+ const defs=[
+  ['ac-us-equity','미국주식'],['ac-kr-equity','한국주식'],
+  ['ac-global-equity','기타 해외주식'],['ac-gold','금'],
+  ['ac-commodity-other','기타 원자재'],['ac-bond','채권'],
+  ['ac-cashlike','현금성']
+ ];
+ const opts={expand:'확대',neutral:'중립',reduce:'축소',none:'미입력'};
+ const ideaOpts={buy:'매수 검토',hold:'유지',avoid:'추가매수 보류',trim:'축소 검토'};
+ const safe=s=>esc(String(s??''));
+ const info=()=>state.settings?.marketSignal?.marketViews||{};
+ const directions=()=>Array.isArray(info().groups)?info().groups:[];
+ const ideas=()=>Array.isArray(info().ideas)?info().ideas:[];
+ const getDir=id=>directions().find(x=>x.id===id)||{id,direction:'none',reason:''};
+ const pill=(v,map=opts)=>`<span class="av-pill ${safe(v)}">${safe(map[v]||'미입력')}</span>`;
+ const parent=$('marketSignalCard');
+ if(!parent)return;
+ const section=document.createElement('div');section.className='av-market-v2';section.id='avMarketV2';
+ section.innerHTML=`<div class="av-section"><div class="av-section-title"><h3>① 자산군별 시장 판단</h3><button type="button" class="av-v2-link" id="avV2Edit">판단 편집</button></div><p class="av-subtitle">리밸런싱과 같은 자산군 · 시장만 보고 확대/중립/축소 판단 · 보유비중은 판단에 영향 없음</p><div class="av-v2-scroll"><table class="av-v2-table"><thead><tr><th>자산군</th><th>시장</th><th>현재 / 목표</th><th>내 자산에 적용</th></tr></thead><tbody id="avV2Groups"></tbody></table></div><p class="av-v2-note">목표가 없거나 실제 가용자금이 확인되지 않으면 주문을 제시하지 않습니다. 자산군은 각각 한 번만 합산합니다.</p></div><div class="av-section"><div class="av-section-title"><h3>② 세부 투자기회</h3><button type="button" class="av-v2-link" id="avV2EditIdeas">아이디어 편집</button></div><p class="av-subtitle">같은 자산군 안에서도 ETF·반도체·개별종목 판단이 다를 수 있습니다. 아래 아이디어는 리밸런싱 비중에 중복 합산하지 않습니다.</p><div class="av-v2-scroll"><table class="av-v2-table"><thead><tr><th>대상</th><th>소속 자산군</th><th>아이디어</th><th>판단 이유</th></tr></thead><tbody id="avV2Ideas"></tbody></table></div></div><details class="av-v2-details"><summary>기존 시장지표 · 상세 분석 열기</summary><div id="avV2Legacy" style="padding-top:10px"></div></details>`;
+ const first=parent.querySelector('.market-signal-grid');first.parentNode.insertBefore(section,first);
+ const legacy=$('avV2Legacy');
+ for(const node of [first,$('sigDiagnosis')?.closest('.market-action'),$('sigAction')?.closest('.market-action'),$('sigNextCondition')?.closest('.market-action'),$('sigConditionStatus')?.closest('.market-action')])if(node)legacy.appendChild(node);
+ const dialog=document.createElement('dialog');dialog.className='av-v2-dialog';dialog.id='avV2Dialog';
+ dialog.innerHTML='<div class="av-v2-modal"><h3>자산군별 시장 판단 · 세부 투자기회</h3><p class="av-v2-head">분석하지 않은 자산군은 미입력으로 두세요. 기존 데이터를 자동으로 새로운 매수 신호로 바꾸지 않습니다.</p><div id="avV2Form" class="av-v2-form"></div><div class="av-v2-actions"><button type="button" id="avV2Cancel">취소</button><button type="button" class="primary" id="avV2Save">저장</button></div></div>';
+ document.body.appendChild(dialog);
+ function classifyPortfolio(){
+  const assets=typeof portfolioOperatingAssets==='function'?portfolioOperatingAssets():myAssets().filter(a=>!isRealEstateAsset(a));
+  const total=sum(assets.map(value));const values={};
+  defs.forEach(([id])=>values[id]=0);
+  assets.forEach(a=>{const id=a.assetClassId||classifyAssetClass(a);if(Object.prototype.hasOwnProperty.call(values,id))values[id]+=value(a)});
+  return {total,values};
+ }
+ function applied(dir,actual,target){
+  if(!Number.isFinite(target))return '목표 미설정';
+  if(dir==='none')return '시장 판단 미입력';
+  const gap=target-actual;
+  if(gap>0.5&&dir==='expand')return '분할매수 검토';
+  if(gap>0.5&&dir==='neutral')return '목표 회복 검토';
+  if(gap>0.5&&dir==='reduce')return '매수 대기';
+  if(gap<-.5&&dir==='reduce')return '축소 검토';
+  if(gap<-.5)return '추가매수 중단';
+  return dir==='reduce'?'추가매수 중단':'유지';
+ }
+ function render(){
+  const {total,values}=classifyPortfolio();
+  $('avV2Groups').innerHTML=defs.map(([id,label])=>{
+   const d=getDir(id),c=state.assetClasses.find(c=>c.id===id),v=values[id]||0,actual=total?v/total*100:0,target=c?.targetPct==null?null:Number(c.targetPct);
+   const targetText=Number.isFinite(target)?`${actual.toFixed(1)}% / ${target.toFixed(1)}%`:`${actual.toFixed(1)}% / 미설정`;
+   return `<tr><td><b>${safe(label)}</b></td><td>${pill(d.direction||'none')}<div class="av-reason">${safe(d.reason||'근거 미입력')}</div></td><td>${targetText}</td><td>${safe(applied(d.direction||'none',actual,target))}</td></tr>`;
+  }).join('');
+  const list=ideas();
+  $('avV2Ideas').innerHTML=list.length?list.map(item=>`<tr><td><b>${safe(item.name)}</b></td><td>${safe(defs.find(x=>x[0]===item.parent)?.[1]||'미분류')}</td><td>${pill(item.stance||'hold',{buy:'매수 검토',hold:'유지',avoid:'추가매수 보류',trim:'축소 검토'})}</td><td class="av-reason">${safe(item.reason)}</td></tr>`).join(''):'<tr><td colspan="4" class="av-v2-na">등록된 세부 투자기회가 없습니다. 편집에서 ETF·업종·개별종목 아이디어를 추가할 수 있습니다.</td></tr>';
+ }
+ function open(){
+  const groups=defs.map(([id,label])=>{const x=getDir(id);return `<div class="av-v2-formrow"><label>${safe(label)}</label><select data-grdir="${id}">${Object.entries(opts).map(([v,t])=>`<option value="${v}" ${x.direction===v?'selected':''}>${t}</option>`).join('')}</select><input data-grreason="${id}" maxlength="220" value="${safe(x.reason)}" placeholder="근거 한 줄 (시장 데이터 기반)"></div>`}).join('');
+  const rows=ideas().map(rowIdea).join('');
+  $('avV2Form').innerHTML=`<b style="font-size:13px">자산군별 시장 방향</b>${groups}<div style="display:flex;align-items:center;justify-content:space-between;margin:10px 0 2px"><b style="font-size:13px">세부 투자기회 (선택)</b><button type="button" class="av-v2-link" id="avV2AddIdea">+ 추가</button></div><div id="avV2IdeaRows">${rows}</div><p class="av-v2-note">예: 미국주식 확대라도 엔비디아는 추가매수 보류 가능. 세부 아이디어는 실제 투자 행동의 자동 확정이 아닙니다.</p>`;
+  $('avV2AddIdea').onclick=()=>$('avV2IdeaRows').insertAdjacentHTML('beforeend',rowIdea({}));
+  dialog.showModal();
+ }
+ function rowIdea(x){return `<div class="av-v2-idea"><input data-idea="name" placeholder="ETF / 업종 / 종목" maxlength="75" value="${safe(x.name)}"><select data-idea="parent">${defs.map(([id,l])=>`<option value="${id}" ${x.parent===id?'selected':''}>${safe(l)}</option>`).join('')}</select><select data-idea="stance">${Object.entries(ideaOpts).map(([v,l])=>`<option value="${v}" ${x.stance===v?'selected':''}>${l}</option>`).join('')}</select><input data-idea="reason" maxlength="220" placeholder="이유 한 줄" value="${safe(x.reason)}"><button type="button" aria-label="아이디어 삭제" onclick="this.closest('.av-v2-idea').remove()">×</button></div>`}
+ $('avV2Edit').onclick=open;$('avV2EditIdeas').onclick=open;$('avV2Cancel').onclick=()=>dialog.close();
+ $('avV2Save').onclick=()=>{
+  const groups=defs.map(([id])=>({id,direction:dialog.querySelector(`[data-grdir="${id}"]`).value,reason:dialog.querySelector(`[data-grreason="${id}"]`).value.trim()}));
+  const outIdeas=Array.from(dialog.querySelectorAll('.av-v2-idea')).map(row=>{const v=k=>row.querySelector(`[data-idea="${k}"]`).value.trim();return {name:v('name'),parent:v('parent'),stance:v('stance'),reason:v('reason')}}).filter(x=>x.name);
+  av8ArchiveSignal();state.settings.marketSignal.marketViews={groups,ideas:outIdeas};state.settings.marketSignal.updatedAt=new Date().toISOString();dialog.close();save();
+ };
+ const oldMarket=renderMarketSignal;renderMarketSignal=function(){oldMarket();render()};
+ const oldRebalance=renderRebalanceTab;renderRebalanceTab=function(){oldRebalance();render()};
+ const originalParse=av8ParseResult;
+ av8ParseResult=function(raw){const out=originalParse(raw);let t=raw.trim();const found=t.match(/```(?:json)?\s*([\s\S]*?)```/i);if(found)t=found[1].trim();const x=JSON.parse(t);
+  if(x.marketViews!==undefined){const mv=x.marketViews;if(!mv||typeof mv!=='object'||Array.isArray(mv))throw Error('marketViews는 객체여야 합니다.');if(!Array.isArray(mv.groups)||!Array.isArray(mv.ideas))throw Error('marketViews.groups/ideas는 배열이어야 합니다.');for(const g of mv.groups){if(!defs.some(z=>z[0]===g.id)||!Object.hasOwn(opts,g.direction)||typeof g.reason!=='string')throw Error('자산군별 판단 형식을 확인하세요.')}for(const i of mv.ideas){if(typeof i.name!=='string'||!defs.some(z=>z[0]===i.parent)||!Object.hasOwn(ideaOpts,i.stance)||typeof i.reason!=='string')throw Error('세부 투자기회 형식을 확인하세요.')}out.marketViews={groups:mv.groups,ideas:mv.ideas};}
+  return out;
+ };
+ render();
+})();
+</script>
+<script>
 /* ===== 시장전략 보완 패치: 허용범위 · 현금성 · 판단 기준일 ===== */
 (function(){
  if(!$('avV2Groups'))return;
